@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente RECIST 1.1</title>
+<meta name="claude:search" content="Aplicación web en español para evaluar la respuesta tumoral con RECIST 1.1: árbol de decisión para elegir criterio (RECIST, mRECIST, iRECIST, Choi, Lugano), calculadora de SLD y nadir, y generador de informe.">
+<style>
+:root{--ink:#17232f;--mut:#566574;--bg:#f3f6f8;--card:#fff;--line:#d5dde4;--acc:#0b6e70;--accbg:#e1f1f1;--pd:#b42318;--pdbg:#fde8e6;--ok:#17703f;--okbg:#e2f4e9;--sd:#8a5a00;--sdbg:#fdf1d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 20px 8px;max-width:960px;margin:auto}
+h1{font:700 2rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 6px}
+h2{font:700 1.25rem Georgia,serif;margin:0 0 10px}
+.sub{color:var(--mut);margin:0}
+main{max-width:960px;margin:auto;padding:12px 20px 60px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+nav button{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer;color:var(--ink)}
+nav button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.note{background:var(--sdbg);border-left:4px solid var(--sd);padding:10px 14px;border-radius:6px;font-size:.92rem;margin:0 0 16px}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.opt{text-align:left;border:1px solid var(--line);background:#fafcfd;border-radius:8px;padding:12px 14px;font:inherit;cursor:pointer;color:var(--ink)}
+.opt:hover{border-color:var(--acc);background:var(--accbg)}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;font-size:.88rem}
+.crumbs span{background:var(--accbg);color:var(--acc);padding:2px 10px;border-radius:99px}
+.res{border-left:6px solid var(--acc);background:var(--accbg);padding:16px 18px;border-radius:8px}
+.res.bad{border-color:var(--pd);background:var(--pdbg)}
+.res h3{margin:0 0 6px;font:700 1.35rem Georgia,serif}
+.res ul{margin:6px 0 10px;padding-left:20px}
+.btn{border:0;background:var(--acc);color:#fff;padding:10px 16px;border-radius:8px;font:inherit;cursor:pointer;margin:4px 6px 0 0}
+.btn.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{font-weight:600;text-align:left;font-size:.85rem;color:var(--mut);padding:4px 6px}
+td{padding:4px 6px}
+input,select,textarea{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;width:100%;background:#fff;color:var(--ink)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:14px 0}
+label{font-size:.88rem;color:var(--mut);display:block;margin-bottom:3px}
+.warn{color:var(--sd);font-size:.88rem;margin:4px 0}
+.verdict{font:700 2.4rem Georgia,serif;margin:0}
+.verdict.PD{color:var(--pd)}.verdict.CR,.verdict.PR{color:var(--ok)}.verdict.SD,.verdict.NE{color:var(--sd)}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0}
+.stat{background:#f6f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font-size:1.25rem}
+pre{white-space:pre-wrap;background:#f6f9fb;border:1px solid var(--line);border-radius:8px;padding:14px;font:.9rem/1.5 ui-monospace,Consolas,monospace}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+footer{color:var(--mut);font-size:.85rem;margin-top:20px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.res{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+/* ===== TABLA DE SEGUIMIENTO ===== */
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+.bar .sp{flex:1}
+.btn.sm{padding:6px 11px;font-size:.85rem;margin:2px 0}
+.btn.dl{background:#1d4e89}.btn.pr{background:#6d4aa8}
+.trk-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.trk-title{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 18px;color:#fff;background:linear-gradient(100deg,#0b3c5d 0%,#0b6e70 100%)}
+.trk-title b{font:700 1.15rem Georgia,serif;letter-spacing:.04em;display:block}
+.trk-title small{opacity:.85}
+.trk-meta{display:flex;gap:10px;flex-wrap:wrap}
+.trk-meta label{color:#d6ecec;margin:0;font-size:.78rem}
+.trk-meta input{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;min-width:180px;padding:5px 8px}
+.trk-meta input::placeholder{color:#c3dede}
+table.trk{border-collapse:separate;border-spacing:0;min-width:0;width:100%;font-size:.88rem}
+.trk th,.trk td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;background:#fff}
+.trk th{color:#fff;font-weight:600;font-size:.85rem;padding:0}
+.trk input,.trk select{border:0;border-radius:0;background:transparent;padding:8px 5px;text-align:center;min-width:84px;font-size:.88rem;width:100%}
+.trk input[type=number]{-moz-appearance:textfield}
+.trk .hn{color:#fff;font-weight:700;font-size:.92rem;padding:8px 4px 2px}
+.trk .hd{color:#fff;color-scheme:dark;font-size:.8rem;padding:2px 4px 8px}
+.trk .cc{display:flex;justify-content:center;gap:2px;padding-bottom:4px}
+.trk .cc button,.trk .x{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:5px;cursor:pointer;font-size:.72rem;padding:1px 6px}
+.trk .x{background:#0000001a;color:#444}
+.trk .lw{display:flex;justify-content:space-between;align-items:center;gap:4px;padding-right:6px}
+.trk .stk{position:sticky;left:12px;display:inline-block}
+#v-track{width:min(1400px,96vw);margin-left:calc(50% - min(700px,48vw))}
+.trk .s1{position:sticky;left:0;z-index:2;min-width:136px;max-width:136px;text-align:left}
+.trk .s2{position:sticky;left:136px;z-index:2;min-width:230px;text-align:left;box-shadow:2px 0 4px -2px #0003}
+.trk th.corner{background:#0b3c5d;text-align:left;padding:8px 12px;left:0;position:sticky;z-index:3}
+.trk .lab{font-weight:700;white-space:nowrap;padding:8px 6px 8px 12px;color:#17232f}
+.trk .lab .x{padding:1px 6px}
+.trk .loc{text-align:left;padding-left:10px}
+.trk td.band{color:#fff;font-weight:700;letter-spacing:.05em;text-align:left;padding:7px 12px;font-size:.8rem}
+.trk td.addr{text-align:left;padding:5px 10px;background:#fafcfd}
+.trk td.empty{text-align:left;padding:8px 12px;color:var(--mut);font-style:italic;background:#fafcfd}
+.trk tr.sum td{background:#eef6fb;font-weight:700;padding:8px 6px}
+.trk tr.sum td.sl{background:#d9eaf7;text-align:left;padding-left:12px;color:#0b3c5d}
+.trk .pc{border-radius:99px;display:inline-block;padding:1px 10px;font-weight:700}
+.trk tr.resp td{background:#fff;padding:0;border-top:2px solid #0b3c5d}
+.trk tr.resp td.rl{background:#0b3c5d;color:#fff;font-weight:700;text-align:left;padding:10px 12px;letter-spacing:.05em}
+.trk tr.resp select{font-weight:700;cursor:pointer;padding:11px 5px;text-align-last:center}
+.trk-leg{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);padding:10px 14px;border-top:1px solid var(--line)}
+.trk-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+@media print{@page{size:landscape;margin:10mm}
+ header,nav,footer,.note,.noprint,#v-tree,#v-calc,#v-spec{display:none!important}
+ body{background:#fff}main{padding:0;max-width:none}section{border:0;padding:0}
+ .tw{overflow:visible}#v-track{width:auto;margin:0}.trk .s1,.trk .s2,.trk th.corner{position:static}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+<h1>Asistente RECIST 1.1</h1>
+<p class="sub">Elige el criterio de respuesta adecuado, mide con las reglas de RECIST 1.1 y genera el informe.</p>
+</header>
+<main>
+<p class="note"><b>Nota de uso:</b> herramienta creada para evaluar la respuesta tumoral y estructurar el informe; no sustituye el criterio radiológico.</p>
+<nav role="tablist" id="tabs"></nav>
+<div id="v-tree"></div>
+<div id="v-calc" hidden></div>
+<div id="v-track" hidden></div>
+<div id="v-spec" hidden></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const TABS=[['tree','1. ¿Qué criterio uso?'],['calc','2. Medir y clasificar'],['track','3. Tabla de seguimiento'],['spec','4. Situaciones especiales']];
+let tab='tree',mode='recist';
+function show(t){tab=t;if(t==='track'){if(!T.dirty)genTrack();renderTrack()}TABS.forEach(([k])=>$('#v-'+k).hidden=k!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===t));window.scrollTo(0,0)}
+$('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-k="${k}" onclick="show('${k}')">${l}</button>`).join('');
+
+/* ===== ÁRBOL DE DECISIÓN ===== */
+const N={
+start:{q:'¿Qué enfermedad vas a evaluar?',o:[['Tumor sólido (carcinoma, melanoma, sarcoma…)','tx'],['Carcinoma hepatocelular (CHC)','hcc'],['Linfoma','lugano'],['GIST en tratamiento con imatinib','choi'],['Mesotelioma pleural maligno','meso'],['Tumor cerebral maligno','brain']]},
+tx:{q:'¿Qué tratamiento recibe el paciente?',o:[['Quimioterapia o terapia dirigida convencional','mod'],['Inmunoterapia (anti-PD-1, anti-PD-L1, anti-CTLA-4)','irecist'],['Tratamiento locorregional sobre la lesión (radioterapia, ablación, embolización)','loco']]},
+mod:{q:'¿Con qué técnica se estudia?',o:[['TC con contraste i.v. (preferida)','ct'],['RM (mismos criterios que TC, parámetros constantes)','mr'],['Radiografía de tórax','cxr'],['Ecografía','us']]},
+cxr:{q:'¿La lesión mide ≥ 20 mm, está bien definida y rodeada de pulmón aireado?',o:[['Sí','r_cxr'],['No','r_no']]},
+hcc:{q:'¿La lesión tiene realce arterial intratumoral típico (hipervascular, con lavado)?',o:[['Sí, típica','r_mrecist'],['No, atípica, o enfermedad extrahepática','r_recist']]},
+r_recist:{t:'Usa RECIST 1.1',b:'<ul><li>Basal en las 4 semanas previas al inicio del tratamiento.</li><li>Grosor de corte ≤ 5 mm y contraste i.v. obligatorios.</li><li>Seguimiento con la misma técnica y los mismos parámetros.</li></ul>',m:'recist'},
+r_cxr:{t:'RECIST 1.1 con radiografía de tórax',b:'<p>Aceptable solo si la lesión está bien definida y rodeada de pulmón aireado. El tamaño mínimo de lesión diana es <b>≥ 20 mm</b>.</p>',m:'recist'},
+r_no:{t:'No evaluable con RECIST',b:'<p>La lesión no cumple las condiciones. Valora una técnica alternativa (TC) o seguimiento clínico.</p>',bad:1},
+us:{t:'La ecografía no se usa en RECIST',b:'<p>Depende demasiado del operador. Se necesita TC (o RM).</p>',bad:1},
+r_mrecist:{t:'Usa mRECIST',b:'<ul><li>Se mide solo el tumor <b>viable</b>: captación de contraste en fase arterial (TC o RM).</li><li>Evita las áreas de necrosis intercaladas.</li><li>Mismo plano para el eje mayor, no necesariamente el mismo corte ni dirección.</li><li>Nódulo hepático nuevo &gt; 1 cm con patrón típico (hipervascular con lavado) = PD. Si es atípico, PD cuando crece ≥ 1 cm en estudios sucesivos.</li><li>Enfermedad extrahepática y lesiones atípicas: RECIST 1.1.</li></ul>',m:'mrecist'},
+irecist:{t:'RECIST 1.1 + iRECIST',b:'<ul><li>Los criterios de medida son los de RECIST 1.1.</li><li>Cambia la interpretación: la progresión inicial es <b>no confirmada (iUPD)</b>, por posible pseudoprogresión.</li><li>La progresión real (iCPD) se define por un aumento posterior de la carga tumoral tras una iUPD.</li><li>Las lesiones nuevas se registran aparte y no suman a la SLD basal. La confirmación se hace en un estudio posterior (4 a 8 semanas) y se tiene en cuenta la estabilidad clínica.</li></ul>',m:'irecist'},
+loco:{t:'Lesión tratada: no medible',b:'<p>Las lesiones en un área con tratamiento locorregional son no medibles para RECIST. No midas lesiones tratadas con radiofrecuencia o crioablación: la zona ablacionada suele ser mayor que el tumor original. Elige lesiones diana fuera del campo tratado.</p>'},
+lugano:{t:'Clasificación de Lugano',b:'<ul><li>PET-TC para estadificación y respuesta; TC con contraste en linfomas poco ávidos o para medidas precisas.</li><li>Ganglio medible: eje mayor (LDi) &gt; 1,5 cm. Extranodal: &gt; 1,0 cm.</li><li>Medida bidimensional: producto de diámetros perpendiculares (PPD) y suma (SPD) de hasta 6 lesiones.</li><li>CR: sin enfermedad y ganglios diana ≤ 1,5 cm. PR: SPD ↓ ≥ 50 %. PD: una lesión con PPD ↑ ≥ 50 % desde el nadir, esplenomegalia nueva o progresiva, o lesiones nuevas.</li><li>Esplenomegalia: longitud vertical &gt; 13 cm.</li></ul>'},
+choi:{t:'Criterios de Choi',b:'<ul><li>Basados en RECIST; añaden la <b>atenuación tumoral</b> como parámetro de respuesta.</li><li>El tamaño puede aumentar por hemorragia, necrosis o degeneración mixoide sin que haya progresión.</li><li>Respuesta parcial: disminución ≥ 10 % del tamaño o ≥ 15 % de la densidad en TC.</li><li>La recidiva puede aparecer dentro del tumor sin cambio de tamaño.</li></ul>'},
+meso:{t:'RECIST 1.1 modificado para mesotelioma',b:'<p>No se mide el eje mayor: se mide el <b>grosor tumoral perpendicular</b> a la pared torácica o al mediastino, en dos posiciones y en tres niveles distintos, preferiblemente en el tórax superior.</p>'},
+brain:{t:'Criterios específicos',b:'<p>RECIST 1.1 no se usa en tumores cerebrales malignos. Aplica los criterios de respuesta específicos del tumor (p. ej., RANO). Ten en cuenta que una lesión cerebral nueva en un paciente sin estudio cerebral basal cuenta como lesión nueva en RECIST.</p>'}
+};
+let path=['start'];
+function renderTree(){
+const id=path[path.length-1],n=N[id];let h='<section>';
+if(path.length>1)h+=`<div class="crumbs">${path.slice(0,-1).map((p,i)=>`<span>${N[p].q||N[p].t}</span>`).join('')}</div>`;
+if(n.q){h+=`<h2>${n.q}</h2><div class="opts">${n.o.map(([l,t])=>`<button class="opt" onclick="go('${t}')">${l}</button>`).join('')}</div>`}
+else{h+=`<div class="res ${n.bad?'bad':''}"><h3>${n.t}</h3>${n.b}</div>`;
+if(n.m)h+=`<button class="btn" onclick="mode='${n.m}';renderCalc();show('calc')">Ir a medir y clasificar</button>`}
+if(path.length>1)h+=`<button class="btn sec" onclick="path.pop();renderTree()">Atrás</button><button class="btn sec" onclick="path=['start'];renderTree()">Reiniciar</button>`;
+$('#v-tree').innerHTML=h+'</section>'}
+function go(t){if(t==='ct'||t==='mr')t='r_recist';path.push(t);renderTree()}
+
+/* ===== CALCULADORA ===== */
+let rows=[{o:'',t:'t',b:'',c:'',d:'',s:'m'}],ntRows=[],nwRows=[];
+const f=v=>v===''||v==null||isNaN(v)?NaN:+v;
+const IDS=['tec','nad','mk','ln','trt','chg','fb','fi','fn','fa','pv','sdu'],V={};
+const MN={recist:'RECIST 1.1',mrecist:'mRECIST',irecist:'iRECIST'};
+const NAMES={CR:'respuesta completa',PR:'respuesta parcial',SD:'enfermedad estable',PD:'progresión',iCR:'respuesta completa',iPR:'respuesta parcial',iSD:'enfermedad estable',iUPD:'progresión no confirmada',iCPD:'progresión confirmada'};
+const O=a=>a.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+const n1=x=>+x.toFixed(1);
+const pctT=(b,c)=>{if(!(b>0))return c>0?'aumento desde 0 mm':'sin cambios';const p=(c-b)/b*100;return Math.abs(p)<0.5?'sin cambios':p<0?`disminución del ${(-p).toFixed(0)} %`:`aumento del ${p.toFixed(0)} %`};
+function renderCalc(){
+IDS.forEach(i=>{const e=$('#'+i);if(e)V[i]=e.value});
+const mr=mode==='mrecist',ir=mode==='irecist';
+rows.forEach(r=>{if(mr&&r.s==='p')r.s='m';if(mr)r.t='t'});
+const NTO=[['ig',mr?'Persiste realce arterial':'Presente, sin cambios o menor'],['aus',mr?'Sin realce arterial':'Ausente'],['pr','Progresión inequívoca']].concat(ir?[['prm','Progresión inequívoca, con empeoramiento desde la iUPD']]:[]);
+const NWO=mr?[['si','Nódulo &gt; 1 cm con patrón típico de CHC'],['atg','Atípico con crecimiento ≥ 1 cm en estudios sucesivos'],['at','Atípico sin crecimiento ≥ 1 cm aún']]:ir?[['si','Nueva, por primera vez'],['pers','Ya vista en la iUPD, sin aumento'],['more','Adicional o con aumento respecto a la iUPD'],['es','Esclerosis ósea en lesión lítica previa (no cuenta)']]:[['si','Lesión nueva'],['es','Esclerosis ósea en lesión lítica previa (no cuenta)']];
+ntRows.forEach(r=>{if(!NTO.some(x=>x[0]==r.s))r.s='pr'});nwRows.forEach(r=>{if(!NWO.some(x=>x[0]==r.s))r.s=NWO[0][0]});
+const sel=(a,c,h)=>`<select onchange="${h}">${a.map(([v,l])=>`<option value="${v}"${v==c?' selected':''}>${l}</option>`).join('')}</select>`;
+const tip=mr?'mRECIST: mide solo la porción con realce arterial. Máximo 2 lesiones diana en el hígado y 5 en total. La enfermedad extrahepática se evalúa aparte con RECIST 1.1. Derrame o ascitis: se requiere citología para declarar PD. Trombosis portal: lesión no diana. Ganglio del hilio hepático: maligno si el eje corto es ≥ 2 cm.':ir?'iRECIST: las lesiones nuevas se registran aparte y no suman a la SLD basal. La iUPD se confirma en un estudio posterior (4 a 8 semanas) y se valora la estabilidad clínica.':'Máximo 5 lesiones diana en total y 2 por órgano. Tumor ≥ 10 mm; ganglio con eje corto &gt; 15 mm.';
+$('#v-calc').innerHTML=`<section>
+<h2>Criterio y lesiones diana</h2>
+<div class="grid"><div><label>Criterio</label><select id="mode" onchange="mode=this.value;renderCalc()">${O([['recist','RECIST 1.1'],['mrecist','mRECIST (CHC, tumor viable)'],['irecist','iRECIST (inmunoterapia)']]).replace(`value="${mode}"`,`value="${mode}" selected`)}</select></div>
+<div><label>Técnica (para el informe)</label><input id="tec" placeholder="TC tórax-abdomen con contraste i.v., 5 mm"></div></div>
+<h2 style="margin-top:18px">Línea terapéutica y fechas</h2>
+<div class="grid"><div><label>Línea actual</label><select id="ln" onchange="upd()"><option>1ª línea</option><option>2ª línea</option><option>3ª línea</option><option>4ª línea o posterior</option></select></div>
+<div><label>Tratamiento</label><input id="trt" oninput="upd()" placeholder="Pauta o fármaco"></div>
+<div><label>¿Cambio de línea desde el último estudio?</label><select id="chg" onchange="upd()"><option value="no">No</option><option value="si">Sí: el basal es el estudio previo a la nueva línea</option></select></div>
+<div><label>Inicio de la línea actual</label><input type="date" id="fi" oninput="upd()"></div>
+<div><label>Estudio basal</label><input type="date" id="fb" oninput="upd()"></div>
+<div><label>Estudio del nadir</label><input type="date" id="fn" oninput="upd()"></div>
+<div><label>Estudio actual</label><input type="date" id="fa" oninput="upd()"></div></div>
+<p class="warn">${tip} Deja «Actual» vacío si es el estudio basal.</p>
+<div class="tw"><table><thead><tr><th>Órgano / localización</th><th>Tipo</th><th>Basal (mm)</th><th>Nadir (mm, opcional)</th><th>Actual (mm)</th><th>Estado actual</th><th></th></tr></thead><tbody>
+${rows.map((r,i)=>`<tr><td><input value="${r.o}" oninput="rows[${i}].o=this.value;upd()" aria-label="Localización"></td>
+<td><select onchange="rows[${i}].t=this.value;upd()"><option value="t"${r.t=='t'?' selected':''}>Tumor</option>${mr?'':`<option value="n"${r.t=='n'?' selected':''}>Ganglio (eje corto)</option>`}</select></td>
+<td><input type="number" min="0" step="0.1" value="${r.b}" oninput="rows[${i}].b=this.value;upd()" aria-label="Basal"></td>
+<td><input class="ndin" type="number" min="0" step="0.1" value="${r.d??''}" oninput="rows[${i}].d=this.value;upd()" aria-label="Nadir (opcional)"></td>
+<td><input type="number" min="0" step="0.1" value="${r.c}" oninput="rows[${i}].c=this.value;upd()" aria-label="Actual"></td>
+<td><select onchange="rows[${i}].s=this.value;upd()"><option value="m">Medible</option><option value="z"${r.s=='z'?' selected':''}>${mr?'Sin realce arterial (0 mm)':'Desaparecida (0 mm)'}</option>${mr?'':`<option value="p"${r.s=='p'?' selected':''}>Muy pequeña (5 mm)</option>`}</select></td>
+<td><button class="btn sec" onclick="rows.splice(${i},1);renderCalc()" aria-label="Quitar lesión">×</button></td></tr>`).join('')}
+</tbody></table></div>
+<button class="btn sec" onclick="rows.push({o:'',t:'t',b:'',c:'',d:'',s:'m'});renderCalc()">Añadir lesión diana</button>
+<h2 style="margin-top:22px">Lesiones no diana</h2>
+<p class="warn">Una fila por lesión o grupo (p. ej., «múltiples metástasis hepáticas», «ascitis», «carcinomatosis peritoneal»). Solo se valora su categoría (desaparecen, siguen igual o progresan de forma inequívoca); no se miden. Sin filas = no había lesiones no diana en el basal.</p>
+<div class="tw"><table style="min-width:480px"><thead><tr><th>Lesión o grupo</th><th>Estado actual</th><th></th></tr></thead><tbody>${ntRows.map((r,i)=>`<tr><td><input value="${r.o}" oninput="ntRows[${i}].o=this.value;upd()" aria-label="Lesión no diana"></td><td>${sel(NTO,r.s,`ntRows[${i}].s=this.value;upd()`)}</td><td><button class="btn sec" onclick="ntRows.splice(${i},1);renderCalc()" aria-label="Quitar lesión no diana">×</button></td></tr>`).join('')}</tbody></table></div>
+<button class="btn sec" onclick="ntRows.push({o:'',s:'ig'});renderCalc()">Añadir lesión no diana</button>
+<h2 style="margin-top:22px">Lesiones nuevas</h2>
+<p class="warn">Una fila por lesión nueva, con localización y tamaño (opcional). La medida no entra en la SLD: cualquier lesión nueva cuenta como progresión según el criterio. Sin filas = no hay lesiones nuevas.</p>
+<div class="tw"><table><thead><tr><th>Localización</th><th>Tipo</th><th>Tamaño (mm, opcional)</th><th>Clasificación</th><th></th></tr></thead><tbody>${nwRows.map((r,i)=>`<tr><td><input value="${r.o}" oninput="nwRows[${i}].o=this.value;upd()" aria-label="Lesión nueva"></td><td>${sel(mr?[['t','Tumor']]:[['t','Tumor'],['n','Ganglio (eje corto)']],r.t||'t',`nwRows[${i}].t=this.value;upd()`)}</td><td><input type="number" min="0" step="0.1" value="${r.c??''}" oninput="nwRows[${i}].c=this.value;upd()" aria-label="Tamaño lesión nueva"></td><td>${sel(NWO,r.s,`nwRows[${i}].s=this.value;upd()`)}</td><td><button class="btn sec" onclick="nwRows.splice(${i},1);renderCalc()" aria-label="Quitar lesión nueva">×</button></td></tr>`).join('')}</tbody></table></div>
+<button class="btn sec" onclick="nwRows.push({o:'',t:'t',c:'',s:'si'});renderCalc()">Añadir lesión nueva</button>
+<div class="grid"><div><label>Nadir previo (SLD más pequeña de la línea actual, mm). Vacío = basal</label><input id="nad" type="number" min="0" step="0.1" oninput="upd()"></div>
+${ir?`<div><label>Estado en el estudio anterior</label><select id="pv" onchange="upd()"><option value="no">Sin iUPD previa</option><option value="iu">iUPD (progresión no confirmada)</option></select></div>
+<div><label>SLD de las dianas en la iUPD (mm)</label><input id="sdu" type="number" min="0" step="0.1" oninput="upd()"></div>`:''}
+${mr?'':`<div><label>Marcadores tumorales</label><select id="mk" onchange="upd()"><option value="na">No aplica / normalizados</option><option value="el">Basalmente elevados, aún sin normalizar</option></select></div>`}</div>
+</section><section id="out"></section>`;
+IDS.forEach(i=>{const e=$('#'+i);if(e&&V[i]!==undefined){e.value=V[i];if(e.tagName==='SELECT'&&e.value==='')e.selectedIndex=0}});upd()}
+function upd(){
+const mr=mode==='mrecist',ir=mode==='irecist',W=[];
+const ok=rows.filter(r=>!isNaN(f(r.b)));
+const byOrg={};rows.forEach(r=>{const k=r.o.trim().toLowerCase();if(k)byOrg[k]=(byOrg[k]||0)+1});
+if(rows.length>5)W.push('Hay más de 5 lesiones diana: las sobrantes pasan a no diana.');
+Object.entries(byOrg).forEach(([k,v])=>{if(v>2)W.push(`Más de 2 lesiones diana en «${k}».`)});
+rows.forEach((r,i)=>{const b=f(r.b);if(isNaN(b))return;const n=r.t==='n';
+if(n&&b<=15)W.push(`Lesión ${i+1}: ganglio con eje corto ≤ 15 mm (${b<10?'normal':'patológico'}); no es diana, úsalo como no diana.`);
+if(!n&&b<10)W.push(`Lesión ${i+1}: tumor &lt; 10 mm; no es medible como diana.`)});
+const sldB=ok.reduce((a,r)=>a+f(r.b),0);
+const chg=$('#chg').value==='si';$('#nad').disabled=chg;$('#fn').disabled=chg;document.querySelectorAll('.ndin').forEach(e=>e.disabled=chg);if(chg)$('#fn').value=$('#fb').value;
+const dI=$('#fi').value,dB=$('#fb').value;
+if(dI&&dB&&(new Date(dI)-new Date(dB))/864e5>28)W.push('El basal es anterior en más de 4 semanas al inicio de la línea: repetir el basal si es posible.');
+if(chg)W.push('Cambio de línea: se mide frente al nuevo basal. La menor SLD de la línea anterior ya no cuenta para la progresión. En los estudios siguientes elige «No» e introduce el nadir de la nueva línea.');
+const cur=r=>r.s==='z'?0:r.s==='p'?5:f(r.c);
+const has=rows.some(r=>r.s!=='m'||!isNaN(f(r.c)));
+const ntS=ntRows.map(r=>r.s),nwK=new Set(nwRows.map(r=>r.s));
+const nt=!ntRows.length?'na':ntS.includes('prm')?'prm':ntS.includes('pr')?'pr':ntS.every(x=>x==='aus')?'aus':'ig';
+const newP=['si','atg','pers','more'].some(k=>nwK.has(k));
+const mk=mr?'na':($('#mk')?.value||'na'),pv=$('#pv')?.value||'no',sdu=f($('#sdu')?.value);
+let h='<h2>Resultado</h2>';
+window._res=(!ok.length&&!has)?{fu:ntRows.length+nwRows.length>0,sldB:0,sldC:0,nad:0,chg:false,v:(nt==='aus'&&mk==='na'?'CR':nt==='pr'||nt==='prm'||newP?'PD':'No-CR/No-PD')}:null;
+if(!ok.length&&!has){h+=`<p>Sin lesiones diana. Solo enfermedad no diana: ${nt==='aus'&&mk==='na'?'<b>CR</b>':nt==='pr'||nt==='prm'||newP?'<b>PD</b>':'<b>No-CR/No-PD</b> (o no evaluable si no hay datos)'}.</p>`}
+else if(!has){h+=`<div class="stats"><div class="stat">SLD basal<b>${n1(sldB)} mm</b></div><div class="stat">Lesiones diana<b>${ok.length}</b></div></div>
+${W.map(w=>`<p class="warn">${w}</p>`).join('')}<p>Estudio basal. Introduce las medidas «Actual» para evaluar la respuesta.</p>`+rep(sldB,null,null,null)}
+else{
+ const sldC=rows.reduce((a,r)=>a+(isNaN(cur(r))?0:cur(r)),0);
+ let nadIn=f($('#nad').value);if(!chg&&isNaN(nadIn)&&ok.length&&ok.every(r=>!isNaN(f(r.d)))){nadIn=ok.reduce((a,r)=>a+f(r.d),0);W.push(`Nadir calculado con las medidas por lesión: SLD de ${n1(nadIn)} mm.`)}
+  const nad=chg||isNaN(nadIn)?sldB:Math.min(nadIn,sldB);
+ const pB=sldB?(sldC-sldB)/sldB*100:0,pN=nad?(sldC-nad)/nad*100:(sldC>0?Infinity:0),dA=sldC-nad;
+ const tPD=dA>0&&sldC>=1.2*nad&&(mr||dA>=5);
+ const tCR=rows.every(r=>(r.t==='n'&&!mr)?cur(r)<10:cur(r)===0);
+ const tPR=sldC<=0.7*sldB;
+ const ntP=nt==='pr'||nt==='prm';
+ const prog=newP||tPD||ntP,why=[];let v,b;
+ if(newP)why.push(mr?'Nódulo nuevo con criterios de CHC.':ir&&pv==='iu'?'Lesiones nuevas presentes.':'Lesión nueva.');
+ if(tPD)why.push(`Suma ${mr?'viable ':''}diana ↑ ${isFinite(pN)?pN.toFixed(0):'∞'} % sobre el nadir${mr?' (≥ 20 %).':` y ↑ ${n1(dA)} mm (≥ 20 % y ≥ 5 mm).`}`);
+ if(ntP)why.push('Progresión inequívoca de lesiones no diana.');
+ if(!prog){
+  if(tCR){if((nt==='na'||nt==='aus')&&mk==='na'){b='CR';why.push(mr?'Sin realce arterial en todas las dianas.':'Dianas desaparecidas y ganglios &lt; 10 mm.')}else{b='PR';why.push(mr?'Dianas sin realce, pero persiste realce arterial en lesiones no diana.':'Dianas en respuesta completa, pero persiste enfermedad no diana o marcadores sin normalizar (no-CR/no-PD).')}}
+  else if(tPR){b='PR';why.push(`Suma ${mr?'viable ':''}diana ↓ ${(-pB).toFixed(0)} % respecto al basal (≥ 30 %).`)}
+  else{b='SD';why.push(mr?'No cumple criterios de PR ni de PD.':'Ni reducción ≥ 30 % respecto al basal ni aumento ≥ 20 % y ≥ 5 mm sobre el nadir.')}
+  v=ir?'i'+b:b;
+  if(ir&&pv==='iu')why.push('Se anula la iUPD previa: el estado se reinicia y se clasifica frente al basal.')}
+ else if(!ir)v='PD';
+ else if(pv==='iu'){
+  const more=nwK.has('more')||nt==='prm'||(tPD&&!isNaN(sdu)&&sldC-sdu>=5);
+  if(tPD&&isNaN(sdu))W.push('Indica la SLD de las dianas en la iUPD para comprobar si el aumento es ≥ 5 mm.');
+  v=more?'iCPD':'iUPD';why.push(more?'Empeoramiento respecto a la iUPD: progresión confirmada.':'Progresión sin empeoramiento claro respecto a la iUPD: sigue sin confirmarse.')}
+ else{v='iUPD';why.push('Primera progresión: requiere confirmación en un estudio posterior.')}
+ if(nwK.has('at'))why.push('Nódulo atípico &gt; 1 cm sin crecimiento ≥ 1 cm: aún no se clasifica como CHC (PD).');
+ if(nwK.has('es'))why.push('Esclerosis ósea sobre lesión lítica previa: no se considera lesión nueva (reacción osteoblástica).');
+ if(v==='iUPD')why.push('Valora la estabilidad clínica antes de decidir si se continúa el tratamiento.');
+ const cls=v.replace(/^i/,'').replace(/^[UC]PD$/,'PD');
+ h+=`<p class="verdict ${cls}">${v}</p><p><b>${NAMES[v][0].toUpperCase()+NAMES[v].slice(1)}</b> (${MN[mode]})</p><ul>${why.map(x=>`<li>${x}</li>`).join('')}</ul>
+ <div class="stats"><div class="stat">SLD basal<b>${n1(sldB)} mm</b></div><div class="stat">Nadir<b>${n1(nad)} mm</b></div><div class="stat">SLD actual<b>${n1(sldC)} mm</b></div><div class="stat">vs basal<b>${pB.toFixed(0)} %</b></div><div class="stat">vs nadir<b>${isFinite(pN)?pN.toFixed(0)+' %':'—'}</b></div></div>
+ ${W.map(w=>`<p class="warn">${w}</p>`).join('')}`+rep(sldB,sldC,nad,v)}
+$('#out').innerHTML=h}
+function rep(sldB,sldC,nad,v){
+window._res={sldB,sldC,nad,v,chg:$('#chg').value==='si',fu:sldC!==null};
+const g=i=>$('#'+i)?.value||'',fd=i=>g(i)?g(i).split('-').reverse().join('/'):'';
+const mr=mode==='mrecist',cr=MN[mode],chg=g('chg')==='si',fu=sldC!==null;
+const L=rows.filter(r=>!isNaN(f(r.b)));
+const desc=r=>{const b=f(r.b),loc=(r.o||'[localización]')+(r.t==='n'?' (ganglio, eje corto)':'');
+if(!fu)return `${loc} de ${b} mm`;
+if(r.s==='z')return `${loc}: ${mr?'sin realce arterial':'no visible'} (${b} mm en el basal)`;
+if(r.s==='p')return `${loc}: demasiado pequeña para medir, se asigna 5 mm (${b} mm en el basal)`;
+const c=f(r.c);return isNaN(c)?`${loc}: [medida actual] (${b} mm en el basal)`:`${loc}: ${c} mm (${b} mm en el basal; ${pctT(b,c)})`};
+const NTL={aus:mr?'sin realce arterial':'ausente',ig:mr?'persiste realce arterial':'presente, sin progresión inequívoca',pr:'progresión inequívoca',prm:'progresión inequívoca, con empeoramiento desde la iUPD'};
+const NWL={si:mr?'nódulo mayor de 1 cm con patrón típico de CHC':'lesión nueva',es:'esclerosis ósea, sin valor de lesión nueva',atg:'nódulo atípico con crecimiento ≥ 1 cm',at:'nódulo atípico sin crecimiento ≥ 1 cm',pers:'ya descrita en la iUPD, sin aumento',more:'lesión adicional o con aumento respecto a la iUPD'};
+const ntT=ntRows.length?'Lesiones no diana: '+ntRows.map(r=>`${r.o||'[lesión no diana]'}: ${NTL[r.s]}`).join('; '):'No se describían lesiones no diana en el basal';
+const nwT=nwRows.length?'Lesiones nuevas: '+nwRows.map(r=>{const c=f(r.c),n=r.t==='n'?' (ganglio, eje corto)':'';return `${r.o||(isNaN(c)?'[localización y tamaño]':'[localización]')}${n}${isNaN(c)?'':': '+c+' mm'} (${NWL[r.s]})`}).join('; '):'No se identifican lesiones nuevas';
+const P=[`TÉCNICA: ${g('tec')||'[técnica y parámetros]'}. Línea de tratamiento: ${g('ln')}${g('trt')?' ('+g('trt')+')':''}.${chg?' Cambio de línea: se toma como basal el estudio previo a la nueva línea.':''}`];
+if(!fu){
+P.push(`HALLAZGOS: ${L.length===1?'Se selecciona 1 lesión diana':'Se seleccionan '+L.length+' lesiones diana'}: ${L.map(desc).join('; ')}. SLD basal de ${n1(sldB)} mm. Lesiones no diana: ${ntRows.length?ntRows.map(r=>r.o||'[lesión no diana]').join('; '):'[describir o indicar que no hay]'}. Hallazgos incidentales: [ ].`);
+P.push(`CONCLUSIÓN: Estudio basal (${cr}) con ${L.length===1?'1 lesión diana':L.length+' lesiones diana'} y SLD de ${n1(sldB)} mm.`)}
+else{
+const pB=sldB?(sldC-sldB)/sldB*100:0;
+P.push(`COMPARACIÓN: Estudio basal${fd('fb')?' de '+fd('fb'):''} (SLD ${n1(sldB)} mm). ${chg?'':`Nadir${fd('fn')?' en estudio de '+fd('fn'):''}: ${n1(nad)} mm. `}Estudio actual${fd('fa')?' de '+fd('fa'):''}.`);
+P.push(`HALLAZGOS: Lesiones diana: ${L.map(desc).join('; ')}. SLD de ${n1(sldC)} mm (${pctT(sldB,sldC)} respecto al basal${chg?'':'; '+pctT(nad,sldC)+' respecto al nadir'}). ${ntT}. ${nwT}. Hallazgos incidentales: [ ].`);
+const trend=Math.abs(pB)<0.5?'SLD de las lesiones diana sin cambios respecto al basal':`${pB<0?'Disminución':'Aumento'} del ${Math.abs(pB).toFixed(0)} % de la SLD de las lesiones diana respecto al basal`;
+P.push(`CONCLUSIÓN: ${trend}${chg?'':', con '+pctT(nad,sldC)+' respecto al nadir'}. ${v} (${NAMES[v]}) según ${cr}.${v==='iUPD'?' Pendiente de confirmar en estudio posterior.':''}${g('mk')==='el'?' Marcadores tumorales aún sin normalizar.':''}`)}
+window._rep=P.join('\n\n');
+return `<h2>Informe generado</h2><pre>${window._rep.replace(/</g,'&lt;')}</pre><button class="btn" onclick="navigator.clipboard.writeText(window._rep).then(()=>this.textContent='Copiado')">Copiar informe</button>`}
+
+/* ===== SITUACIONES ESPECIALES ===== */
+const S=[
+['Ganglios linfáticos','Se miden en eje corto. &lt; 10 mm: normal. 10 a 15 mm: patológico, pero solo no diana. &gt; 15 mm: puede ser diana. Si un ganglio diana baja de 15 o de 10 mm, su medida sigue sumando en la SLD; por eso puede haber CR con SLD distinta de 0.'],
+['Lesiones óseas','Solo el componente de partes blandas identificable de lesiones líticas o mixtas es medible. Las lesiones blásticas no son medibles. Una lesión esclerótica «nueva» en seguimiento puede ser reacción osteoblástica de una lesión lítica no vista en el basal: no es PD por sí sola.'],
+['Quistes y necrosis','Los quistes simples no son lesiones malignas ni dianas. Las metástasis quísticas o necróticas sirven como diana solo si no hay metástasis sólidas medibles.'],
+['Halo hipervascular','Se incluye en la medida del eje mayor porque representa tumor viable (mejor visible en fase arterial).'],
+['Orientación variable','Si cambia la orientación del eje mayor en el seguimiento, mide el eje mayor actual.'],
+['Fragmentación y coalescencia','Si una lesión se fragmenta, suma los diámetros mayores de los fragmentos. Si varias confluyen, mide solo el eje mayor de la masa fusionada.'],
+['Demasiado pequeña o desaparecida','Mide siempre todas las dianas, aunque sean muy pequeñas. Desaparecida = 0 mm. Visible pero imposible de medir = 5 mm por defecto (derivado del corte de 5 mm).'],
+['Cavitación','Sigue midiendo el eje mayor. Si la suma no refleja la respuesta, puede añadirse un comentario en el informe (p. ej., el volumen tumoral real ha disminuido).'],
+['Lesión que reaparece','Sigue midiéndose. Si el estudio previo era CR, es PD. En otro caso, se suma su diámetro mayor a la SLD.'],
+['Lesión nueva','Cualquier lesión nueva es PD. Una lesión en una región no estudiada en el basal (p. ej., cerebro) es nueva de verdad. La PET-FDG positiva en el seguimiento con PET basal negativa indica lesión nueva.'],
+['Reglas que no se rompen','Una diana siempre es diana y una no diana siempre es no diana. No modifiques medidas de estudios previos. No midas lesiones tras ablación por radiofrecuencia o crioablación.'],
+['Lesiones no diana','No se miden: se estima ausencia, estabilidad o progresión inequívoca. Son tumores &lt; 10 mm, ganglios de 10 a 15 mm, enfermedad no medible (ascitis, derrame, linfangitis, enfermedad leptomeníngea) y dianas sobrantes. La progresión inequívoca es PD aunque las dianas respondan. Un tumor móvil (p. ej., gástrico) es mejor como no diana.'],
+['Solo enfermedad no diana','Sin dianas medibles: CR si todo desaparece (y marcadores normalizados), no-CR/no-PD si persiste, PD si hay progresión inequívoca.'],
+['Mesotelioma','Grosor perpendicular a la pared torácica o al mediastino, dos posiciones en tres niveles.'],
+['Contenido del informe','Técnica y parámetros; dianas con localización, nº de corte y tamaño; no diana (sin cambios, menor o mayor); lesiones nuevas; hallazgos incidentales; conclusión.']];
+$('#v-spec').innerHTML=`<section><h2>Situaciones especiales</h2>${S.map(([t,b])=>`<details><summary>${t}</summary><p>${b}</p></details>`).join('')}</section>`;
+
+/* ===== TABLA DE SEGUIMIENTO ===== */
+let T={id:'',met:'',cols:[],t:[],n:[],w:[],resp:{},dirty:false},tcid=0;
+const RESP=['','NA','CR','PR','SD','PD','NE','No-CR/No-PD','iCR','iPR','iSD','iUPD','iCPD'];
+const RC={CR:['#0f6b3a','#ffffff'],PR:['#2f9e63','#ffffff'],SD:['#e0a100','#ffffff'],PD:['#c62828','#ffffff'],NE:['#6b7785','#ffffff'],NA:['#dfe6ec','#4a5a68'],'No-CR/No-PD':['#e0a100','#ffffff'],iCR:['#0f6b3a','#ffffff'],iPR:['#2f9e63','#ffffff'],iSD:['#e0a100','#ffffff'],iUPD:['#e5772b','#ffffff'],iCPD:['#c62828','#ffffff']};
+const KC={b:'#0b6e70',n:'#6d4aa8',a:'#1d4e89',x:'#475569'};
+const E=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const ncol=(k,name)=>({id:'c'+(++tcid),name,date:'',k,sld:null});
+const tintT=(v,b)=>{if(isNaN(v)||isNaN(b)||!(b>0))return['',''];const d=(v-b)/b;return d<=-.3?['#c9efd8','#0f6b3a']:d<0?['#e6f6ec','#17703f']:d>=.2?['#f9c9c4','#a32018']:d>0?['#fdeceb','#a32018']:['#f3f6f8','']};
+const tintN=s=>{const t=String(s||'').trim().toUpperCase();return!t?['','']:t.startsWith('PI')?['#f9c9c4','#a32018']:t.startsWith('A')?['#c9efd8','#0f6b3a']:t.startsWith('P')?['#e8e6fb','#3730a3']:['','']};
+const tintW=s=>{const t=String(s||'').trim().toLowerCase();return!t?['','']:/^(no|—|-|0)/.test(t)?['#e2f4e9','#17703f']:['#f9c9c4','#a32018']};
+const tintP=(p,nad)=>isNaN(p)?['','']:nad?(p>=.2?['#f9c9c4','#a32018']:['#f3f6f8','#566574']):p<=-.3?['#c9efd8','#0f6b3a']:p>=.2?['#f9c9c4','#a32018']:['#fdf1d6','#8a5a00'];
+const fmtP=p=>isNaN(p)?'—':(p>0?'+':'')+(p*100).toFixed(0)+' %';
+function tSld(c){const a=T.t.map(r=>f(r.v[c.id])).filter(x=>!isNaN(x));return a.length?a.reduce((x,y)=>x+y,0):(c.sld!=null?c.sld:NaN)}
+function tStats(){const C=T.cols,s=C.map(tSld),b=s[0],pb=[],pn=[];let mi=-1,cnt=0;
+ s.forEach((x,j)=>{if(!isNaN(x)){cnt++;if(mi<0||x<s[mi])mi=j}
+  pb[j]=j&&b>0&&!isNaN(x)?(x-b)/b:NaN;
+  const prev=s.slice(0,j).filter(y=>!isNaN(y));const nd=prev.length?Math.min(...prev):NaN;
+  pn[j]=j&&nd>0&&!isNaN(x)&&C[j].k!=='n'?(x-nd)/nd:NaN});
+ return{s,pb,pn,mi:cnt>1?mi:-1}}
+function genTrack(){
+ const g=i=>$('#'+i)?.value||'',R=window._res,old=T;
+ const L=rows.filter(r=>!isNaN(f(r.b))),ids=old.cols.filter(c=>c.k==='x');
+ const cb=ncol('b','Basal');cb.date=g('fb');
+ const hasA=!!(R&&R.fu),anyD=rows.some(r=>!isNaN(f(r.d))),hasN=hasA&&!R.chg&&(R.nad<R.sldB||anyD);
+ const cn=hasN?ncol('n','Nadir'):null;if(cn){cn.date=g('fn');cn.sld=R.nad<R.sldB?R.nad:null}
+ const ca=hasA?ncol('a','Actual'):null;if(ca)ca.date=g('fa');
+ const keep=(o,v)=>{ids.forEach(c=>v[c.id]=o?.v[c.id]??'')};
+ const loc=r=>(r.o||'')+(r.t==='n'?' (ganglio, eje corto)':'');
+  T={id:old.id,met:g('tec')||old.met,cols:[cb,cn,...ids,ca].filter(Boolean),resp:{},dirty:false,
+  t:L.map((r,i)=>{const v={};keep(old.t[i],v);v[cb.id]=f(r.b);if(cn&&!isNaN(f(r.d)))v[cn.id]=f(r.d);if(ca){const c=r.s==='z'?0:r.s==='p'?5:f(r.c);v[ca.id]=isNaN(c)?'':c}return{loc:loc(r),v}}),
+  n:ntRows.map((r,i)=>{const v={};keep(old.n[i],v);v[cb.id]='P';if(ca)v[ca.id]={aus:'A',ig:'P',pr:'PI',prm:'PI'}[r.s]||'P';return{loc:r.o||'',v}}),
+  w:nwRows.map((r,i)=>{const v={};keep(old.w[i],v);if(ca)v[ca.id]=r.s==='es'?'No (esclerosis ósea)':!isNaN(f(r.c))?f(r.c)+' mm':'Sí';return{loc:loc(r),v}})};
+ ids.forEach(c=>{if(old.resp[c.id])T.resp[c.id]=old.resp[c.id]});
+ T.resp[cb.id]='NA';if(ca)T.resp[ca.id]=R.v}
+function tdirty(){T.dirty=true;renderTrack()}
+function tadd(k){T[k].push({loc:'',v:{}});tdirty()}
+function trm(k,i){T[k].splice(i,1);tdirty()}
+function taddc(){const n=T.cols.filter(c=>c.k==='x').length+1,c=ncol('x','Control '+n),ia=T.cols.findIndex(x=>x.k==='a');
+ if(ia<0)T.cols.push(c);else T.cols.splice(ia,0,c);tdirty()}
+function tdel(j){delete T.resp[T.cols[j].id];T.cols.splice(j,1);tdirty()}
+function tmove(j,d){const k=j+d;if(j<1||k<1||k>=T.cols.length)return;[T.cols[j],T.cols[k]]=[T.cols[k],T.cols[j]];tdirty()}
+function tsug(){const{s,pb}=tStats();T.cols.forEach((c,j)=>{if(!j||T.resp[c.id]||isNaN(s[j]))return;
+ const nd=Math.min(...s.slice(0,j).filter(y=>!isNaN(y)));
+ T.resp[c.id]=s[j]===0?'CR':(s[j]>=1.2*nd&&s[j]-nd>=5)?'PD':pb[j]<=-.3?'PR':'SD'});tdirty()}
+function trackRegen(){genTrack();renderTrack()}
+function renderTrack(){
+ const C=T.cols,nC=C.length,cs=nC+2,ID='#v-track';
+ const band=(t,bg)=>`<tr><td colspan="${cs}" class="band" style="background:${bg}"><span class="stk">${t}</span></td></tr>`;
+ const add=(l,k)=>`<tr class="noprint"><td colspan="${cs}" class="addr"><span class="stk"><button class="btn sec sm" onclick="tadd('${k}')">+ ${l}</button></span></td></tr>`;
+ const body=(k,lbl,lb,ph,type)=>T[k].map((r,i)=>`<tr><td class="lab s1" style="background:${lb}"><div class="lw"><span>${lbl} ${i+1}</span><button class="x noprint" onclick="trm('${k}',${i})" aria-label="Quitar">×</button></div></td><td class="s2"><input class="loc" value="${E(r.loc)}" placeholder="Localización / referencia" oninput="T.${k}[${i}].loc=this.value;tcalc(1)"></td>${C.map((c,j)=>`<td><input ${type==='number'?'type="number" min="0" step="0.1"':'list="tcodes"'} placeholder="${ph}" data-k="${k}" data-i="${i}" data-j="${j}" value="${E(r.v[c.id])}" oninput="T.${k}[${i}].v['${c.id}']=this.value;tcalc(1)"></td>`).join('')}</tr>`).join('');
+ const sum=(lbl,idp)=>`<tr class="sum"><td colspan="2" class="sl s1">${lbl}</td>${C.map((c,j)=>`<td id="${idp}${j}"></td>`).join('')}</tr>`;
+ $(ID).innerHTML=`<section><h2>Tabla de seguimiento</h2>
+<p class="warn noprint">Se rellena con el basal, el nadir (si existe) y el actual de la calculadora, mientras no la edites a mano. Todo es editable: añade controles con «Añadir control» (columna nueva) y completa las medidas. La SLD, los porcentajes y el nadir se recalculan solos. Si cambias algo en la calculadora, pulsa «Actualizar desde la calculadora».</p>
+<div class="bar noprint"><button class="btn sm" onclick="taddc()">+ Añadir control</button><button class="btn sec sm" onclick="trackRegen()">↻ Actualizar desde la calculadora</button><button class="btn sec sm" onclick="tsug()" title="Solo con las lesiones diana">Sugerir respuesta en controles vacíos</button><span class="sp"></span><button class="btn dl sm" onclick="tdl()">⬇ Descargar Excel (.xlsx)</button><button class="btn pr sm" onclick="window.print()">Imprimir / PDF</button></div>
+<div class="trk-wrap"><div class="trk-title"><div><b>SEGUIMIENTO TUMORAL</b><small>${MN[mode]}</small></div><div class="trk-meta"><label>Identificador<input value="${E(T.id)}" placeholder="Paciente / caso" oninput="T.id=this.value;T.dirty=true"></label><label>Método<input value="${E(T.met)}" placeholder="TC toracoabdominal" oninput="T.met=this.value;T.dirty=true"></label></div></div>
+<div class="tw"><table class="trk"><thead>
+<tr><th colspan="2" class="corner">Control</th>${C.map((c,j)=>`<th style="background:${KC[c.k]}"><input class="hn" value="${E(c.name)}" aria-label="Nombre del control" oninput="T.cols[${j}].name=this.value;tcalc(1)"><div class="cc noprint">${j>1?`<button onclick="tmove(${j},-1)" aria-label="Mover a la izquierda">◀</button>`:''}${j>0&&j<nC-1?`<button onclick="tmove(${j},1)" aria-label="Mover a la derecha">▶</button>`:''}${j>0?`<button onclick="tdel(${j})" aria-label="Quitar control">×</button>`:''}</div></th>`).join('')}</tr>
+<tr><th colspan="2" class="corner">Fecha de evaluación</th>${C.map((c,j)=>`<th style="background:${KC[c.k]}"><input type="date" class="hd" value="${E(c.date)}" aria-label="Fecha" oninput="T.cols[${j}].date=this.value;tcalc(1)"></th>`).join('')}</tr></thead><tbody>
+${band('LESIONES DIANA · diámetro (mm)','#0b6e70')}${body('t','Diana','#e6f4f4','mm','number')}${add('Lesión diana','t')}
+${sum('SLD (mm)','tsld')}${sum('Cambio vs basal','tpb')}${sum('Cambio vs nadir','tpn')}${sum('Nadir (marcado)','tnd')}
+${band('LESIONES NO DIANA · valoración cualitativa','#4f46e5')}${body('n','No diana','#eceafd','P / A / PI','text')}${add('Lesión no diana','n')}
+${band('LESIONES NUEVAS','#d97706')}${T.w.length?body('w','Nueva','#fff4e0','No / Sí / mm','text'):`<tr><td colspan="${cs}" class="empty"><span class="stk">Sin lesiones nuevas</span></td></tr>`}${add('Lesión nueva','w')}
+<tr class="resp"><td colspan="2" class="rl s1">RESPUESTA GLOBAL</td>${C.map((c,j)=>`<td><select data-k="r" data-j="${j}" aria-label="Respuesta global" onchange="T.resp['${c.id}']=this.value;tcalc(1)">${RESP.map(o=>`<option value="${o}"${(T.resp[c.id]||'')===o?' selected':''}>${o||'—'}</option>`).join('')}</select></td>`).join('')}</tr>
+</tbody></table></div>
+<div class="trk-leg"><span><b>No diana:</b> P = presente · A = ausente · PI = progresión inequívoca</span><span><i style="background:#c9efd8"></i>Respuesta ≥ 30 %</span><span><i style="background:#fdf1d6"></i>Estable</span><span><i style="background:#f9c9c4"></i>Aumento ≥ 20 % / progresión</span></div></div>
+<datalist id="tcodes"><option value="P"><option value="A"><option value="PI"><option value="NE"></datalist></section>`;
+ tcalc()}
+function tcalc(u){
+ if(u)T.dirty=true;
+ const C=T.cols,{s,pb,pn,mi}=tStats(),sv=(e,t,c)=>{if(!e)return;e.style.background=c[0];e.style.color=c[1]};
+ C.forEach((c,j)=>{
+  $('#tsld'+j).textContent=isNaN(s[j])?'—':n1(s[j])+' mm';
+  [['#tpb',pb,0],['#tpn',pn,1]].forEach(([id,a,nd])=>{const e=$(id+j);e.innerHTML=isNaN(a[j])?'—':`<span class="pc">${fmtP(a[j])}</span>`;const p=e.firstChild;if(p&&p.style){const t=tintP(a[j],nd);p.style.background=t[0];p.style.color=t[1]}});
+  $('#tnd'+j).innerHTML=j===mi?'<span class="pc" style="background:#6d4aa8;color:#fff">● Nadir</span>':'';
+ });
+ document.querySelectorAll('#v-track [data-k]').forEach(e=>{const k=e.dataset.k,j=+e.dataset.j;let t=['',''];
+  if(k==='t'){const i=+e.dataset.i,bv=f(T.t[i].v[C[0].id]),v=f(e.value);t=j===0?['#e1f1f1','#0b4f51']:tintT(v,bv)}
+  else if(k==='n')t=tintN(e.value);else if(k==='w')t=tintW(e.value);
+  else if(k==='r'){t=RC[e.value]||['','']}
+  e.style.background=t[0];e.style.color=t[1];if(k==='r'||t[1]==='#a32018')e.style.fontWeight='700'})}
+
+/* ---- Exportar a Excel (.xlsx) sin librerías ---- */
+function tModel(){
+ const C=T.cols,nC=C.length,Lc=nC+1,{s,pb,pn,mi}=tStats(),b=s[0],X=h=>h?h.slice(1):undefined;
+ const cl=i=>{let n=i+1,r='';while(n>0){const m=(n-1)%26;r=String.fromCharCode(65+m)+r;n=Math.floor((n-1)/26)}return r};
+ const R=[],M=[],cell=(v,st,fm)=>({v,st:st||{},f:fm}),push=a=>(R.push(a),R.length);
+ const full=(txt,st)=>{const r=push([cell(txt,st),...Array(nC+1).fill(0).map(()=>cell('',st))]);M.push(`A${r}:${cl(Lc)}${r}`);return r};
+ const fmtD=d=>d?d.split('-').reverse().join('/'):'';
+ full('SEGUIMIENTO TUMORAL · '+MN[mode],{bg:'0B3C5D',fg:'FFFFFF',b:1,sz:15,al:'left'});
+ full(`Identificador: ${T.id||'—'}     Método: ${T.met||'—'}`,{bg:'E1F1F1',fg:'0B3C5D',b:1,al:'left'});
+ const hs={bg:'0B3C5D',fg:'FFFFFF',b:1,al:'left'};
+ let r=push([cell('Control',hs),cell('',hs),...C.map(c=>cell(c.name,{bg:X(KC[c.k]),fg:'FFFFFF',b:1,sz:12}))]);M.push(`A${r}:B${r}`);
+ r=push([cell('Fecha de evaluación',hs),cell('',hs),...C.map(c=>cell(fmtD(c.date),{bg:X(KC[c.k]),fg:'FFFFFF'}))]);M.push(`A${r}:B${r}`);
+ const band=(t,bg)=>full(t,{bg,fg:'FFFFFF',b:1,al:'left'});
+ const lab=(t,bg)=>cell(t,{bg,b:1,al:'left'}),lc=v=>cell(v,{al:'left'});
+ band('LESIONES DIANA · diámetro (mm)','0B6E70');
+ const t1=R.length+1;
+ T.t.forEach((rw,i)=>{const bv=f(rw.v[C[0].id]);push([lab('Diana '+(i+1),'E6F4F4'),lc(rw.loc),...C.map((c,j)=>{const v=f(rw.v[c.id]),t=j?tintT(v,bv):['#e1f1f1','#0b4f51'];return cell(isNaN(v)?'':v,{bg:X(t[0]),fg:X(t[1])})})])});
+ const t2=R.length,sr=R.length+1,sl={bg:'D9EAF7',fg:'0B3C5D',b:1,al:'left'},sn={bg:'EEF6FB',b:1};
+ const hasV=c=>T.t.some(x=>!isNaN(f(x.v[c.id])));
+ let q=push([cell('SLD (mm)',sl),cell('',sl),...C.map((c,j)=>cell(isNaN(s[j])?'—':s[j],sn,T.t.length&&hasV(c)?`SUM(${cl(j+2)}${t1}:${cl(j+2)}${t2})`:undefined))]);M.push(`A${q}:B${q}`);
+ q=push([cell('Cambio vs basal',sl),cell('',sl),...C.map((c,j)=>{const t=tintP(pb[j],0);return cell(isNaN(pb[j])?'—':pb[j],{bg:X(t[0])||'EEF6FB',fg:X(t[1]),b:1,nf:1},isNaN(pb[j])?undefined:`(${cl(j+2)}${sr}-$C${sr})/$C${sr}`)})]);M.push(`A${q}:B${q}`);
+ q=push([cell('Cambio vs nadir',sl),cell('',sl),...C.map((c,j)=>{const t=tintP(pn[j],1),mn=`MIN($C${sr}:${cl(j+1)}${sr})`;return cell(isNaN(pn[j])?'—':pn[j],{bg:X(t[0])||'EEF6FB',fg:X(t[1]),b:1,nf:1},isNaN(pn[j])?undefined:`(${cl(j+2)}${sr}-${mn})/${mn}`)})]);M.push(`A${q}:B${q}`);
+ q=push([cell('Nadir (marcado)',sl),cell('',sl),...C.map((c,j)=>cell(j===mi?'● Nadir':'',j===mi?{bg:'6D4AA8',fg:'FFFFFF',b:1}:sn))]);M.push(`A${q}:B${q}`);
+ band('LESIONES NO DIANA · valoración cualitativa','4F46E5');
+ T.n.forEach((rw,i)=>push([lab('No diana '+(i+1),'ECEAFD'),lc(rw.loc),...C.map(c=>{const v=rw.v[c.id]??'',t=tintN(v);return cell(v,{bg:X(t[0]),fg:X(t[1]),b:t[1]==='#a32018'?1:0})})]));
+ band('LESIONES NUEVAS','D97706');
+ if(T.w.length)T.w.forEach((rw,i)=>push([lab('Nueva '+(i+1),'FFF4E0'),lc(rw.loc),...C.map(c=>{const v=rw.v[c.id]??'',t=tintW(v);return cell(v,{bg:X(t[0]),fg:X(t[1]),b:t[1]==='#a32018'?1:0})})]));
+ else full('Sin lesiones nuevas',{al:'left',fg:'566574'});
+ push([cell('RESPUESTA GLOBAL',{bg:'0B3C5D',fg:'FFFFFF',b:1,al:'left'}),cell('',{bg:'0B3C5D'}),...C.map(c=>{const v=T.resp[c.id]||'',k=RC[v]||[];return cell(v||'—',{bg:X(k[0]),fg:X(k[1]),b:1,sz:12})})]);
+ M.push(`A${R.length}:B${R.length}`);
+ full('No diana: P = presente · A = ausente · PI = progresión inequívoca.',{al:'left',fg:'566574',sz:9});
+ return{R,M,cl,W:[18,46,...C.map(()=>15)]}}
+function crc32(d){let c=-1;for(let i=0;i<d.length;i++)c=crc32.t[(c^d[i])&255]^(c>>>8);return(c^-1)>>>0}
+crc32.t=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zipStore(files){const te=new TextEncoder(),P=[],CD=[];let off=0;
+ files.forEach(fl=>{const nm=te.encode(fl.n),d=te.encode(fl.d),c=crc32(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  const ch=new DataView(new ArrayBuffer(46));
+  ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  P.push(new Uint8Array(h.buffer),nm,d);CD.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length});
+ const cdLen=CD.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,off,true);
+ return new Blob([...P,...CD,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function tXlsx(){
+ const{R,M,cl,W}=tModel(),xfs=[],key={},esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const reg=st=>{const k=JSON.stringify(st);if(!(k in key)){key[k]=xfs.length+1;xfs.push(st)}return key[k]};
+ const rowsX=R.map((row,ri)=>`<row r="${ri+1}"${ri===0?' ht="28" customHeight="1"':ri===2?' ht="22" customHeight="1"':''}>${row.map((c,ci)=>{const ref=cl(ci)+(ri+1),s=reg(c.st);
+  if(c.f)return`<c r="${ref}" s="${s}"><f>${esc(c.f)}</f>${typeof c.v==='number'?`<v>${c.v}</v>`:''}</c>`;
+  if(typeof c.v==='number'&&isFinite(c.v))return`<c r="${ref}" s="${s}"><v>${c.v}</v></c>`;
+  if(c.v===''||c.v==null)return`<c r="${ref}" s="${s}"/>`;
+  return`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`}).join('')}</row>`).join('');
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData><mergeCells count="${M.length}">${M.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left=".4" right=".4" top=".5" bottom=".5" header=".3" footer=".3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const fonts=['<font><sz val="11"/><name val="Calibri"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'];
+ const xf=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+ xfs.forEach(st=>{fonts.push(`<font>${st.b?'<b/>':''}<sz val="${st.sz||11}"/><color rgb="FF${st.fg||'17232F'}"/><name val="Calibri"/></font>`);
+  let fi=0;if(st.bg){fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${st.bg}"/><bgColor indexed="64"/></patternFill></fill>`);fi=fills.length-1}
+  xf.push(`<xf numFmtId="${st.nf?164:0}" fontId="${fonts.length-1}" fillId="${fi}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${st.al||'center'}" vertical="center" wrapText="1"/></xf>`)});
+ const bd='<border><left style="thin"><color rgb="FFD5DDE4"/></left><right style="thin"><color rgb="FFD5DDE4"/></right><top style="thin"><color rgb="FFD5DDE4"/></top><bottom style="thin"><color rgb="FFD5DDE4"/></bottom><diagonal/></border>';
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="+0%;-0%;0%"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xf.length}">${xf.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ return zipStore([
+  {n:'[Content_Types].xml',d:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+  {n:'_rels/.rels',d:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+  {n:'xl/workbook.xml',d:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="RECIST seguimiento" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+  {n:'xl/_rels/workbook.xml.rels',d:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+  {n:'xl/styles.xml',d:styles},{n:'xl/worksheets/sheet1.xml',d:sheet}])}
+function tdl(){const a=document.createElement('a');a.href=URL.createObjectURL(tXlsx());a.download='RECIST_seguimiento'+(T.id?'_'+T.id.replace(/[^\w-]+/g,'_'):'')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+renderTree();renderCalc();show('tree');
+</script>
+</body>
+</html>
